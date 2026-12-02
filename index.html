@@ -3,33 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SET100 Market Terminal | ดัชนีหุ้นไทย SET100 ครบ 100 หลักทรัพย์</title>
+  <title>SET100 Market Terminal | ข้อมูลหุ้นไทย SET100 จาก Google Sheets</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'Sarabun', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
+            sans: ['"IBM Plex Sans Thai"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
           },
           colors: {
             terminal: {
-              bg: '#0b0e14',
-              card: '#131722',
-              hover: '#1e222d',
-              border: '#2a2e39',
-              accent: '#2962ff',
-              up: '#089981',
-              upBg: 'rgba(8, 153, 129, 0.14)',
-              down: '#f23645',
-              downBg: 'rgba(242, 54, 69, 0.14)',
+              bg: '#0b1120',
+              card: '#111827',
+              surface: '#161f33',
+              hover: '#1e293b',
+              border: '#1e293b',
+              accent: '#3b82f6',
+              up: '#10b981',
+              down: '#f43f5e',
               unchanged: '#f59e0b',
-              unchangedBg: 'rgba(245, 158, 11, 0.14)',
             }
           }
         }
@@ -38,290 +36,320 @@
   </script>
   <style>
     body {
-      background-color: #0b0e14;
-      color: #d1d4dc;
-      font-family: 'Inter', 'Sarabun', sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: 'IBM Plex Sans Thai', sans-serif;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    /* Custom scrollbar for terminal aesthetic */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: #0b0e14;
+      background: #0b1120;
     }
     ::-webkit-scrollbar-thumb {
-      background: #2a2e39;
+      background: #334155;
       border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #434651;
+      background: #475569;
     }
-    @keyframes flashGreen {
-      0% { background-color: rgba(8, 153, 129, 0.35); }
-      100% { background-color: transparent; }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
     }
-    @keyframes flashRed {
-      0% { background-color: rgba(242, 54, 69, 0.35); }
-      100% { background-color: transparent; }
+    .skeleton {
+      background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
     }
-    .flash-up { animation: flashGreen 0.8s ease-out; }
-    .flash-down { animation: flashRed 0.8s ease-out; }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-blue-600 selection:text-white">
 
-  <!-- Top Navigation & Status Header -->
-  <header class="sticky top-0 z-40 bg-[#131722]/95 backdrop-blur border-b border-[#2a2e39]">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-      <!-- Brand & Title -->
+  <!-- Top Navigation & Live Sync Header -->
+  <header class="sticky top-0 z-40 bg-[#111827]/95 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand & Connection Status -->
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-900/30 border border-blue-400/20">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-900/30 border border-blue-400/20 shrink-0">
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
           </svg>
         </div>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">SET100 Market Terminal</h1>
-            <span id="data-source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="data-source-text">กำลังเชื่อมต่อตลาด...</span>
+            <span id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/15 text-blue-400 border border-blue-500/30">
+              <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span>
+              <span id="status-text">กำลังเชื่อมต่อ Google Sheets...</span>
             </span>
           </div>
-          <p class="text-xs text-slate-400">กระดานติดตามหุ้นดัชนี SET100 ครบทั้ง 100 หลักทรัพย์ • เชื่อมต่อกราฟ TradingView โดยตรง</p>
+          <p class="text-xs text-slate-400">ข้อมูลหุ้นไทยดัชนี SET100 จาก Google Sheets (GOOGLEFINANCE) • เปิดกราฟ TradingView รายตัว</p>
         </div>
       </div>
 
-      <!-- Right Controls: Live Fetch, Simulate Tick, Data Settings, Export -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div class="text-right hidden md:block mr-1">
+      <!-- Right Controls: Timestamp, Auto-Refresh, Sync Now, Sheet Link, Settings -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div class="text-right hidden xl:block mr-1">
           <div class="text-[11px] text-slate-400">อัปเดตล่าสุด (เวลาไทย)</div>
-          <div id="last-updated" class="text-xs font-mono text-slate-200">--:--:--</div>
+          <div id="last-updated" class="text-xs font-mono text-slate-200">--/--/---- --:--:--</div>
         </div>
 
-        <!-- Live Tick Simulation Toggle -->
-        <button id="btn-sim-tick" onclick="toggleSimulation()" title="จำลองการเคลื่อนไหวของราคาแบบ Real-time"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#1e222d] hover:bg-[#2a2e39] text-slate-200 border border-[#2a2e39] transition">
-          <span id="sim-indicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span>จำลองราคาวิ่ง (Live Tick)</span>
-        </button>
+        <!-- Auto Refresh Selector -->
+        <div class="inline-flex items-center bg-[#0b1120] border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs">
+          <span class="text-slate-400 mr-1.5 hidden sm:inline">Auto-Sync:</span>
+          <select id="auto-refresh-select" onchange="setAutoRefresh(this.value)" class="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer">
+            <option value="0" class="bg-[#111827]">ปิด (Manual)</option>
+            <option value="60000" class="bg-[#111827]">ทุก 1 นาที</option>
+            <option value="300000" class="bg-[#111827]">ทุก 5 นาที</option>
+          </select>
+        </div>
 
-        <!-- Refresh Real Data Button -->
-        <button id="btn-refresh" onclick="fetchLiveMarketData()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition">
-          <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <!-- Sync Now Button -->
+        <button id="btn-sync" onclick="fetchSheetData(true)"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white shadow-sm shadow-blue-950 transition">
+          <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
-          <span>ดึงข้อมูลล่าสุด</span>
+          <span>อัปเดตข้อมูลล่าสุด (Sync)</span>
         </button>
 
-        <!-- Export CSV -->
-        <button onclick="exportToCSV()" title="ดาวน์โหลดข้อมูลเป็นไฟล์ CSV"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#1e222d] hover:bg-[#2a2e39] text-slate-200 border border-[#2a2e39] transition">
-          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        <!-- Open Google Sheet Link -->
+        <a href="https://docs.google.com/spreadsheets/d/1MY9gU9No4B4gO3hmX2G4Zvz2wwSxM6Vn-5ILknpQduE/edit" target="_blank" rel="noopener noreferrer"
+          title="เปิดดูไฟล์ Google Sheets ต้นทาง"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-400 border border-emerald-500/30 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
           </svg>
-          <span class="hidden sm:inline">Export CSV</span>
+          <span class="hidden md:inline">Google Sheet</span>
+        </a>
+
+        <!-- API Settings Button -->
+        <button onclick="openSettingsModal()" title="ตั้งค่า URL ของ Google Apps Script"
+          class="p-2 rounded-lg text-slate-400 hover:text-white bg-[#1e293b]/70 hover:bg-[#1e293b] border border-slate-800 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+  <main class="max-w-[1640px] mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-    <!-- Status Notification Banner (Toast/Alert) -->
-    <div id="status-banner" class="hidden rounded-lg px-4 py-2.5 text-xs flex items-center justify-between border">
-      <span id="status-banner-msg"></span>
-      <button onclick="document.getElementById('status-banner').classList.add('hidden')" class="text-slate-400 hover:text-white ml-4">✕</button>
+    <!-- Alert / Notification Banner -->
+    <div id="alert-banner" class="hidden rounded-xl px-4 py-3 text-xs flex items-center justify-between border">
+      <div class="flex items-center gap-2">
+        <span id="alert-msg"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 ml-4">
+        <button id="alert-retry-btn" onclick="fetchSheetData(true)" class="hidden px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white font-medium">ลองใหม่</button>
+        <button onclick="document.getElementById('alert-banner').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
     </div>
 
-    <!-- Section 1: Market Summary Overview Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- SET100 Index Card -->
-      <div class="bg-[#131722] border border-[#2a2e39] rounded-xl p-4 flex flex-col justify-between">
+    <!-- Section 1: Market Summary & Breadth Overview -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+      <!-- Total Turnover Value -->
+      <div class="lg:col-span-3 bg-[#111827] border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ดัชนี SET100 (Index)</span>
-          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">SET:SET100</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">มูลค่าซื้อขายรวม SET100</span>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">Turnover</span>
         </div>
-        <div class="my-2 flex items-baseline gap-2.5">
-          <span id="idx-set100-val" class="text-2xl font-bold font-mono text-white tabular-nums">1,984.65</span>
-          <span id="idx-set100-chg" class="text-sm font-mono font-semibold text-[#089981] tabular-nums">+12.40 (+0.63%)</span>
+        <div class="my-2">
+          <span id="summary-total-value" class="text-2xl font-bold font-mono text-white tabular-nums">--</span>
+          <span class="text-xs text-slate-400 ml-1">ล้านบาท</span>
         </div>
-        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-[#2a2e39]/70">
-          <span>SET Index: <strong id="idx-set-val" class="text-slate-200 font-mono">1,442.18</strong> <span id="idx-set-chg" class="text-[#089981] font-mono">(+0.54%)</span></span>
-          <a href="https://www.tradingview.com/chart/?symbol=SET%3ASET100" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 font-medium">
-            กราฟดัชนี ↗
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+          <span>หลักทรัพย์ที่มีข้อมูล: <strong id="summary-active-count" class="text-slate-200 font-mono">0</strong> ตัว</span>
+          <a href="https://www.tradingview.com/chart/?symbol=SET%3ASET100" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 font-medium">
+            กราฟดัชนี SET100 ↗
           </a>
         </div>
       </div>
 
-      <!-- Total SET100 Value Card -->
-      <div class="bg-[#131722] border border-[#2a2e39] rounded-xl p-4 flex flex-col justify-between">
+      <!-- Total Volume & Market Cap -->
+      <div class="lg:col-span-3 bg-[#111827] border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">มูลค่าซื้อขายรวม SET100</span>
-          <span class="text-[11px] text-slate-400">หน่วย: ล้านบาท</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ปริมาณซื้อขาย & มาร์เก็ตแคป</span>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">Volume / Cap</span>
         </div>
         <div class="my-2">
-          <span id="summary-total-value" class="text-2xl font-bold font-mono text-white tabular-nums">0.00</span>
-          <span class="text-xs text-slate-400 ml-1">ลบ.</span>
+          <span id="summary-total-vol" class="text-2xl font-bold font-mono text-white tabular-nums" title="">--</span>
+          <span class="text-xs text-slate-400 ml-1">หุ้น</span>
         </div>
-        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-[#2a2e39]/70">
-          <span>ปริมาณรวม: <strong id="summary-total-vol" class="text-slate-200 font-mono">0</strong> หุ้น</span>
-          <span class="text-emerald-400 font-medium">100 หลักทรัพย์</span>
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+          <span>Market Cap รวม:</span>
+          <strong id="summary-total-mcap" class="text-slate-200 font-mono tabular-nums">-- ลบ.</strong>
         </div>
       </div>
 
-      <!-- Market Breadth (Advancers / Unchanged / Decliners) -->
-      <div class="bg-[#131722] border border-[#2a2e39] rounded-xl p-4 flex flex-col justify-between sm:col-span-2">
+      <!-- Market Breadth -->
+      <div class="sm:col-span-2 lg:col-span-6 bg-[#111827] border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between mb-1">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">สัดส่วนหุ้นบวก / ไม่เปลี่ยนแปลง / ลบ (SET100 Breadth)</span>
-          <span id="breadth-sentiment" class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">ภาวะตลาด: เชิงบวก (Bullish)</span>
+          <span id="breadth-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">กำลังคำนวณ...</span>
         </div>
 
-        <!-- Numbers Row -->
-        <div class="grid grid-cols-3 gap-2 my-1.5">
-          <div class="bg-[#089981]/10 border border-[#089981]/25 rounded-lg px-3 py-1.5 flex items-center justify-between">
-            <span class="text-xs text-slate-300">ปรับขึ้น (บวก)</span>
-            <span id="count-up" class="text-base font-bold font-mono text-[#089981] tabular-nums">0</span>
+        <div class="grid grid-cols-3 gap-2.5 my-2">
+          <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-3 py-2 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-300">ปรับขึ้น (บวก)</div>
+              <div id="pct-up" class="text-[10px] font-mono text-emerald-400/80">0.0%</div>
+            </div>
+            <span id="count-up" class="text-lg font-bold font-mono text-emerald-400 tabular-nums">0</span>
           </div>
-          <div class="bg-[#f59e0b]/10 border border-[#f59e0b]/25 rounded-lg px-3 py-1.5 flex items-center justify-between">
-            <span class="text-xs text-slate-300">ไม่เปลี่ยนแปลง</span>
-            <span id="count-unchanged" class="text-base font-bold font-mono text-[#f59e0b] tabular-nums">0</span>
+          <div class="bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-300">ไม่เปลี่ยนแปลง</div>
+              <div id="pct-unchanged" class="text-[10px] font-mono text-amber-400/80">0.0%</div>
+            </div>
+            <span id="count-unchanged" class="text-lg font-bold font-mono text-amber-400 tabular-nums">0</span>
           </div>
-          <div class="bg-[#f23645]/10 border border-[#f23645]/25 rounded-lg px-3 py-1.5 flex items-center justify-between">
-            <span class="text-xs text-slate-300">ปรับลง (ลบ)</span>
-            <span id="count-down" class="text-base font-bold font-mono text-[#f23645] tabular-nums">0</span>
+          <div class="bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-300">ปรับลง (ลบ)</div>
+              <div id="pct-down" class="text-[10px] font-mono text-rose-400/80">0.0%</div>
+            </div>
+            <span id="count-down" class="text-lg font-bold font-mono text-rose-400 tabular-nums">0</span>
           </div>
         </div>
 
-        <!-- Progress Bar -->
-        <div class="w-full h-2.5 bg-[#1e222d] rounded-full overflow-hidden flex mt-1">
-          <div id="bar-up" class="bg-[#089981] h-full transition-all duration-500" style="width: 55%"></div>
-          <div id="bar-unchanged" class="bg-[#f59e0b] h-full transition-all duration-500" style="width: 15%"></div>
-          <div id="bar-down" class="bg-[#f23645] h-full transition-all duration-500" style="width: 30%"></div>
+        <!-- Visual Stacked Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+          <div id="bar-up" class="bg-emerald-500 h-full transition-all duration-500" style="width: 33.3%"></div>
+          <div id="bar-unchanged" class="bg-amber-500 h-full transition-all duration-500" style="width: 33.3%"></div>
+          <div id="bar-down" class="bg-rose-500 h-full transition-all duration-500" style="width: 33.3%"></div>
         </div>
       </div>
     </section>
 
-    <!-- Section 2: Market Movers Highlights (4 Columns) -->
+    <!-- Section 2: Top 5 Market Movers (4 Columns) -->
     <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-      <!-- Top Gainers -->
-      <div class="bg-[#131722] border border-[#2a2e39] rounded-xl overflow-hidden flex flex-col">
-        <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between bg-[#181c27]">
+      <!-- Top 5 Gainers -->
+      <div class="bg-[#111827] border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-[#161f33]">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-[#089981]"></span>
-            <h2 class="text-sm font-bold text-white">Top Gainers (% สูงสุด)</h2>
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h2 class="text-sm font-bold text-white">Top 5 Gainers (ขึ้นสูงสุด)</h2>
           </div>
-          <span class="text-[11px] text-slate-400">5 อันดับแรก</span>
+          <span class="text-[11px] text-slate-400">% เปลี่ยนแปลง</span>
         </div>
-        <div id="top-gainers-list" class="divide-y divide-[#2a2e39]/60 flex-1"></div>
+        <div id="top-gainers-list" class="divide-y divide-slate-800/70 flex-1"></div>
       </div>
 
-      <!-- Top Losers -->
-      <div class="bg-[#131722] border border-[#2a2e39] rounded-xl overflow-hidden flex flex-col">
-        <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between bg-[#181c27]">
+      <!-- Top 5 Losers -->
+      <div class="bg-[#111827] border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-[#161f33]">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-[#f23645]"></span>
-            <h2 class="text-sm font-bold text-white">Top Losers (% ต่ำสุด)</h2>
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            <h2 class="text-sm font-bold text-white">Top 5 Losers (ลงสูงสุด)</h2>
           </div>
-          <span class="text-[11px] text-slate-400">5 อันดับแรก</span>
+          <span class="text-[11px] text-slate-400">% เปลี่ยนแปลง</span>
         </div>
-        <div id="top-losers-list" class="divide-y divide-[#2a2e39]/60 flex-1"></div>
+        <div id="top-losers-list" class="divide-y divide-slate-800/70 flex-1"></div>
       </div>
 
       <!-- Most Active Value -->
-      <div class="bg-[#131722] border border-[#2a2e39] rounded-xl overflow-hidden flex flex-col">
-        <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between bg-[#181c27]">
+      <div class="bg-[#111827] border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-[#161f33]">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
             <h2 class="text-sm font-bold text-white">Most Active Value</h2>
           </div>
           <span class="text-[11px] text-slate-400">มูลค่าสูงสุด (ลบ.)</span>
         </div>
-        <div id="top-value-list" class="divide-y divide-[#2a2e39]/60 flex-1"></div>
+        <div id="top-value-list" class="divide-y divide-slate-800/70 flex-1"></div>
       </div>
 
       <!-- Most Active Volume -->
-      <div class="bg-[#131722] border border-[#2a2e39] rounded-xl overflow-hidden flex flex-col">
-        <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between bg-[#181c27]">
+      <div class="bg-[#111827] border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-[#161f33]">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
             <h2 class="text-sm font-bold text-white">Most Active Volume</h2>
           </div>
           <span class="text-[11px] text-slate-400">ปริมาณสูงสุด (หุ้น)</span>
         </div>
-        <div id="top-volume-list" class="divide-y divide-[#2a2e39]/60 flex-1"></div>
+        <div id="top-volume-list" class="divide-y divide-slate-800/70 flex-1"></div>
       </div>
     </section>
 
-    <!-- Section 3: Interactive Search, Filter & Sector Controls -->
-    <section class="bg-[#131722] border border-[#2a2e39] rounded-xl p-4 space-y-3">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <!-- Quick Filter Tabs -->
+    <!-- Section 3: Toolbar (Quick Filter Pills, Sector Filter, Search, Export CSV) -->
+    <section class="bg-[#111827] border border-slate-800 rounded-xl p-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <!-- Quick Filter Pills -->
         <div class="flex flex-wrap items-center gap-1.5" id="filter-tabs">
           <button data-filter="ALL" onclick="setQuickFilter('ALL')"
             class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition">
-            ทั้งหมด (100)
+            ทั้งหมด (<span id="tab-all-count">0</span>)
           </button>
           <button data-filter="UP" onclick="setQuickFilter('UP')"
-            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e222d] text-slate-300 hover:text-white border border-[#2a2e39] transition">
-            เขียว / บวก (<span id="tab-up-count">0</span>)
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e293b] text-slate-300 hover:text-white border border-slate-700/70 transition">
+            หุ้นบวก (<span id="tab-up-count">0</span>)
           </button>
           <button data-filter="DOWN" onclick="setQuickFilter('DOWN')"
-            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e222d] text-slate-300 hover:text-white border border-[#2a2e39] transition">
-            แดง / ลบ (<span id="tab-down-count">0</span>)
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e293b] text-slate-300 hover:text-white border border-slate-700/70 transition">
+            หุ้นลบ (<span id="tab-down-count">0</span>)
           </button>
           <button data-filter="UNCHANGED" onclick="setQuickFilter('UNCHANGED')"
-            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e222d] text-slate-300 hover:text-white border border-[#2a2e39] transition">
-            เหลือง / ไม่เปลี่ยน (<span id="tab-unch-count">0</span>)
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e293b] text-slate-300 hover:text-white border border-slate-700/70 transition">
+            ไม่เปลี่ยนแปลง (<span id="tab-unch-count">0</span>)
           </button>
           <button data-filter="WATCHLIST" onclick="setQuickFilter('WATCHLIST')"
-            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e222d] text-amber-400 hover:bg-[#2a2e39] border border-[#2a2e39] transition">
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e293b] text-amber-400 hover:bg-slate-700 border border-slate-700/70 transition">
             ★ รายการโปรด (<span id="tab-watch-count">0</span>)
           </button>
         </div>
 
-        <!-- Search & Sector Dropdown -->
+        <!-- Sector Filter, Search Box & Export -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <!-- Sector Dropdown -->
           <select id="sector-select" onchange="applyFilters()"
-            class="bg-[#0b0e14] border border-[#2a2e39] text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500">
+            class="bg-[#0b1120] border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500">
             <option value="ALL">ทุกกลุ่มอุตสาหกรรม (All Sectors)</option>
           </select>
 
-          <!-- Search Input -->
-          <div class="relative min-w-[240px]">
+          <div class="relative min-w-[230px]">
             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
-            <input type="text" id="search-input" oninput="applyFilters()" placeholder="ค้นหารหัสหุ้น เช่น PTT, DELTA, SCB..."
-              class="w-full bg-[#0b0e14] border border-[#2a2e39] text-slate-200 text-xs rounded-lg pl-9 pr-8 py-2 focus:outline-none focus:border-blue-500 placeholder-slate-500" />
+            <input type="text" id="search-input" oninput="applyFilters()" placeholder="ค้นหารหัสหุ้น หรือ ชื่อบริษัท..."
+              class="w-full bg-[#0b1120] border border-slate-700 text-slate-200 text-xs rounded-lg pl-9 pr-8 py-2 focus:outline-none focus:border-blue-500 placeholder-slate-500" />
             <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">✕</button>
           </div>
+
+          <button onclick="exportToCSV()"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#1e293b] hover:bg-slate-700 text-slate-200 border border-slate-700 transition shrink-0">
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- Section 4: Complete SET100 Table -->
-    <section class="bg-[#131722] border border-[#2a2e39] rounded-xl overflow-hidden shadow-xl">
-      <div class="px-4 py-3 border-b border-[#2a2e39] flex flex-wrap items-center justify-between gap-2 bg-[#181c27]">
+    <!-- Section 4: Complete SET100 Interactive Data Table -->
+    <section class="bg-[#111827] border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#161f33]">
         <div class="flex items-center gap-2">
           <h3 class="text-sm font-bold text-white">ตารางราคาหุ้นดัชนี SET100 ทั้งหมด</h3>
-          <span id="visible-count-badge" class="px-2 py-0.5 text-xs font-mono rounded bg-[#2a2e39] text-slate-300">แสดง 100 / 100 ตัว</span>
+          <span id="visible-count-badge" class="px-2.5 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-slate-300">แสดง 0 / 0 ตัว</span>
         </div>
         <div class="text-xs text-slate-400">
-          คลิกที่หัวตารางเพื่อเรียงลำดับ • กดปุ่ม <span class="text-blue-400 font-semibold">TradingView</span> เพื่อเปิดดูกราฟเทคนิคทันที
+          คลิกหัวตารางเพื่อเรียงลำดับ • กดปุ่ม <span class="text-blue-400 font-semibold">TradingView</span> เพื่อเปิดดูกราฟเทคนิคในแท็บใหม่
         </div>
       </div>
 
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="border-b border-[#2a2e39] bg-[#0f131c] text-[11px] font-semibold uppercase tracking-wider text-slate-400 select-none">
+            <tr class="border-b border-slate-800 bg-[#0d1424] text-[11px] font-semibold uppercase tracking-wider text-slate-400 select-none">
               <th class="py-3 pl-4 pr-2 w-10 text-center">★</th>
               <th class="py-3 px-3 cursor-pointer hover:text-white transition" onclick="sortBy('symbol')">
                 <div class="flex items-center gap-1">
@@ -329,8 +357,7 @@
                   <span id="sort-symbol" class="text-blue-400">▲</span>
                 </div>
               </th>
-              <th class="py-3 px-3 hidden lg:table-cell">กลุ่มอุตสาหกรรม</th>
-              <th class="py-3 px-3 text-right hidden md:table-cell">เปิด / ต่ำ-สูง (Open / Range)</th>
+              <th class="py-3 px-3 hidden xl:table-cell">กลุ่มอุตสาหกรรม</th>
               <th class="py-3 px-3 text-right cursor-pointer hover:text-white transition" onclick="sortBy('price')">
                 <div class="flex items-center justify-end gap-1">
                   <span>ราคาล่าสุด</span>
@@ -343,12 +370,14 @@
                   <span id="sort-change" class="text-slate-600">⇅</span>
                 </div>
               </th>
-              <th class="py-3 px-3 text-right cursor-pointer hover:text-white transition" onclick="sortBy('changePercent')">
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-white transition" onclick="sortBy('changePct')">
                 <div class="flex items-center justify-end gap-1">
                   <span>% เปลี่ยนแปลง</span>
-                  <span id="sort-changePercent" class="text-slate-600">⇅</span>
+                  <span id="sort-changePct" class="text-slate-600">⇅</span>
                 </div>
               </th>
+              <th class="py-3 px-3 text-right hidden lg:table-cell">เปิด / ปิดก่อนหน้า</th>
+              <th class="py-3 px-3 text-right hidden md:table-cell">กรอบราคา (Low - High)</th>
               <th class="py-3 px-3 text-right cursor-pointer hover:text-white transition hidden sm:table-cell" onclick="sortBy('volume')">
                 <div class="flex items-center justify-end gap-1">
                   <span>ปริมาณ (หุ้น)</span>
@@ -357,21 +386,27 @@
               </th>
               <th class="py-3 px-3 text-right cursor-pointer hover:text-white transition" onclick="sortBy('value')">
                 <div class="flex items-center justify-end gap-1">
-                  <span>มูลค่า (ล้านบาท)</span>
+                  <span>มูลค่า (ลบ.)</span>
                   <span id="sort-value" class="text-slate-600">⇅</span>
+                </div>
+              </th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-white transition hidden 2xl:table-cell" onclick="sortBy('marketCap')">
+                <div class="flex items-center justify-end gap-1">
+                  <span>Market Cap (ลบ.)</span>
+                  <span id="sort-marketCap" class="text-slate-600">⇅</span>
                 </div>
               </th>
               <th class="py-3 pl-3 pr-4 text-center">กราฟ & ข้อมูล</th>
             </tr>
           </thead>
-          <tbody id="stock-table-body" class="divide-y divide-[#2a2e39]/60 text-sm">
-            <!-- Rows injected via JavaScript -->
+          <tbody id="stock-table-body" class="divide-y divide-slate-800/60 text-sm">
+            <!-- Skeleton rows shown initially while fetching -->
           </tbody>
         </table>
       </div>
 
       <!-- Empty State -->
-      <div id="empty-state" class="hidden py-12 text-center">
+      <div id="empty-state" class="hidden py-14 text-center">
         <p class="text-slate-400 text-sm">ไม่พบหลักทรัพย์ที่ตรงกับเงื่อนไขการค้นหา</p>
         <button onclick="resetAllFilters()" class="mt-3 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium">
           ล้างตัวกรองทั้งหมด
@@ -379,481 +414,411 @@
       </div>
     </section>
 
-    <!-- Footer Disclaimer & Pro Tips -->
-    <footer class="bg-[#131722] border border-[#2a2e39] rounded-xl p-4 text-xs text-slate-400 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <!-- Footer -->
+    <footer class="bg-[#111827] border border-slate-800 rounded-xl p-4 text-xs text-slate-400 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div class="space-y-1">
-        <p class="text-slate-300 font-semibold">คำแนะนำการใช้งาน & แหล่งข้อมูล:</p>
-        <p>• ปุ่ม <span class="text-blue-400 font-medium">TradingView</span> จะเปิดหน้าต่างกราฟเทคนิคของหุ้นตัวนั้นในรูปแบบ <code class="text-slate-300 bg-[#0b0e14] px-1.5 py-0.5 rounded">SET:SYMBOL</code> ทันที เพื่อให้คุณใช้เครื่องมือวาดกราฟและอินดิเคเตอร์ได้เต็มหน้าจอ</p>
-        <p>• ระบบจะพยายามดึงข้อมูลราคาตลาดไทยล่าสุดอัตโนมัติ (หากติดข้อจำกัดเครือข่าย/นอกเวลาทำการ จะแสดงข้อมูลอ้างอิงชุดล่าสุดของ SET100 และสามารถเปิดโหมด "จำลองราคาวิ่ง" เพื่อทดสอบหน้าจอได้)</p>
+        <p class="text-slate-300 font-semibold">แหล่งข้อมูลและการเชื่อมต่อ:</p>
+        <p>• ข้อมูลราคาทั้งหมดดึงตรงจากไฟล์ Google Sheets ของคุณผ่านสูตร <code class="text-slate-200 bg-[#0b1120] px-1.5 py-0.5 rounded">GOOGLEFINANCE("BKK:SYMBOL")</code> (ดีเลย์ประมาณ 15-20 นาทีตามเงื่อนไขของ Google Finance)</p>
+        <p>• กดปุ่ม <span class="text-blue-400 font-medium">TradingView</span> ในแต่ละแถวเพื่อเปิดกราฟเทคนิค <code class="text-slate-200 bg-[#0b1120] px-1.5 py-0.5 rounded">SET:SYMBOL</code> บน TradingView แบบเต็มหน้าจอ</p>
       </div>
-      <div class="text-right shrink-0">
-        <span class="text-slate-500">SET100 Terminal • ครบถ้วน 100 หลักทรัพย์</span>
+      <div class="text-right shrink-0 text-slate-500">
+        SET100 Market Terminal • Connected to Google Apps Script
       </div>
     </footer>
   </main>
 
+  <!-- Settings Modal for Apps Script Endpoint URL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">ตั้งค่าการเชื่อมต่อ Google Apps Script</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-medium text-slate-300">Web App URL (ลงท้ายด้วย /exec)</label>
+        <input type="url" id="api-url-input"
+          class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-blue-500" />
+        <p class="text-[11px] text-slate-400">หากคุณมีการ Deploy เวอร์ชันใหม่ใน Google Apps Script สามารถนำ URL ใหม่มาวางบันทึกที่นี่ได้ทันที</p>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="resetDefaultApiUrl()" class="text-xs text-slate-400 hover:text-slate-200 underline">คืนค่า URL เริ่มต้น</button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeSettingsModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300">ยกเลิก</button>
+          <button onclick="saveSettingsModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white">บันทึกและดึงข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
-    /**
-     * รายชื่อหุ้นในดัชนี SET100 ครบทั้ง 100 หลักทรัพย์ พร้อมข้อมูลชื่อบริษัท กลุ่มอุตสาหกรรม และราคาฐานอ้างอิง
-     */
-    const SET100_MASTER = [
-      { symbol: "AAV", name: "บมจ. เอเชีย เอวิเอชั่น", sector: "Transportation", price: 2.68, prevClose: 2.62, open: 2.64, high: 2.72, low: 2.62, volume: 68450200 },
-      { symbol: "ADVANC", name: "บมจ. แอดวานซ์ อินโฟร์ เซอร์วิส", sector: "ICT", price: 288.00, prevClose: 285.00, open: 286.00, high: 290.00, low: 285.00, volume: 6420100 },
-      { symbol: "AEONTS", name: "บมจ. อิออน ธนสินทรัพย์ (ไทยแลนด์)", sector: "Finance", price: 132.50, prevClose: 134.00, open: 134.00, high: 134.50, low: 131.50, volume: 412300 },
-      { symbol: "AMATA", name: "บมจ. อมตะ คอร์ปอเรชัน", sector: "Property", price: 28.25, prevClose: 27.50, open: 27.75, high: 28.50, low: 27.50, volume: 14520800 },
-      { symbol: "AOT", name: "บมจ. ท่าอากาศยานไทย", sector: "Transportation", price: 61.75, prevClose: 61.25, open: 61.50, high: 62.25, low: 61.00, volume: 28940500 },
-      { symbol: "AP", name: "บมจ. เอพี (ไทยแลนด์)", sector: "Property", price: 9.15, prevClose: 9.20, open: 9.20, high: 9.25, low: 9.10, volume: 12340000 },
-      { symbol: "AURA", name: "บมจ. ออโรร่า ดีไซน์", sector: "Commerce", price: 15.60, prevClose: 15.30, open: 15.40, high: 15.80, low: 15.30, volume: 5430200 },
-      { symbol: "AWC", name: "บมจ. แอสเสท เวิรด์ คอร์ป", sector: "Property", price: 3.64, prevClose: 3.60, open: 3.62, high: 3.68, low: 3.58, volume: 52140000 },
-      { symbol: "BA", name: "บมจ. การบินกรุงเทพ", sector: "Transportation", price: 23.40, prevClose: 22.90, open: 23.00, high: 23.60, low: 22.90, volume: 9850400 },
-      { symbol: "BAM", name: "บมจ. บริหารสินทรัพย์ กรุงเทพพาณิชย์", sector: "Finance", price: 6.85, prevClose: 6.95, open: 6.95, high: 7.00, low: 6.80, volume: 18420000 },
-      { symbol: "BANPU", name: "บมจ. บ้านปู", sector: "Energy", price: 5.95, prevClose: 6.05, open: 6.05, high: 6.10, low: 5.90, volume: 64230500 },
-      { symbol: "BBL", name: "บมจ. ธนาคารกรุงเทพ", sector: "Banking", price: 152.50, prevClose: 151.00, open: 151.50, high: 153.50, low: 151.00, volume: 8940200 },
-      { symbol: "BCH", name: "บมจ. บางกอก เชน ฮอสปิทอล", sector: "Healthcare", price: 16.80, prevClose: 16.90, open: 16.90, high: 17.00, low: 16.70, volume: 7850100 },
-      { symbol: "BCP", name: "บมจ. บางจาก คอร์ปอเรชั่น", sector: "Energy", price: 35.75, prevClose: 35.25, open: 35.50, high: 36.25, low: 35.25, volume: 11240600 },
-      { symbol: "BCPG", name: "บมจ. บีซีพีจี", sector: "Energy", price: 6.45, prevClose: 6.45, open: 6.45, high: 6.55, low: 6.40, volume: 6540000 },
-      { symbol: "BDMS", name: "บมจ. กรุงเทพดุสิตเวชการ", sector: "Healthcare", price: 27.50, prevClose: 27.25, open: 27.25, high: 27.75, low: 27.00, volume: 42150800 },
-      { symbol: "BEM", name: "บมจ. ทางด่วนและรถไฟฟ้ากรุงเทพ", sector: "Transportation", price: 7.85, prevClose: 7.80, open: 7.80, high: 7.95, low: 7.75, volume: 35620400 },
-      { symbol: "BGRIM", name: "บมจ. บี.กริม เพาเวอร์", sector: "Energy", price: 20.60, prevClose: 21.10, open: 21.00, high: 21.10, low: 20.40, volume: 19450200 },
-      { symbol: "BH", name: "บมจ. โรงพยาบาลบำรุงราษฎร์", sector: "Healthcare", price: 218.00, prevClose: 221.00, open: 220.00, high: 222.00, low: 216.00, volume: 2840900 },
-      { symbol: "BJC", name: "บมจ. เบอร์ลี่ ยุคเกอร์", sector: "Commerce", price: 23.60, prevClose: 23.40, open: 23.50, high: 23.80, low: 23.30, volume: 6780300 },
-      { symbol: "BLA", name: "บมจ. กรุงเทพประกันชีวิต", sector: "Insurance", price: 21.90, prevClose: 21.60, open: 21.70, high: 22.10, low: 21.60, volume: 3120400 },
-      { symbol: "BTG", name: "บมจ. เบทาโกร", sector: "Food & Beverage", price: 20.40, prevClose: 20.50, open: 20.50, high: 20.70, low: 20.30, volume: 2450100 },
-      { symbol: "BTS", name: "บมจ. บีทีเอส กรุ๊ป โฮลดิ้งส์", sector: "Transportation", price: 5.85, prevClose: 5.75, open: 5.80, high: 5.95, low: 5.75, volume: 78940200 },
-      { symbol: "CBG", name: "บมจ. คาราบาวกรุ๊ป", sector: "Food & Beverage", price: 78.50, prevClose: 77.25, open: 77.50, high: 79.25, low: 77.25, volume: 4850600 },
-      { symbol: "CCET", name: "บมจ. แคล-คอมพ์ อีเล็คโทรนิคส์", sector: "Electronic Components", price: 8.65, prevClose: 8.20, open: 8.30, high: 8.80, low: 8.25, volume: 145820000 },
-      { symbol: "CENTEL", name: "บมจ. โรงแรมเซ็นทรัลพลาซา", sector: "Tourism", price: 36.25, prevClose: 36.00, open: 36.00, high: 36.75, low: 35.75, volume: 4120500 },
-      { symbol: "CHG", name: "บมจ. โรงพยาบาลจุฬารัตน์", sector: "Healthcare", price: 2.64, prevClose: 2.66, open: 2.66, high: 2.68, low: 2.62, volume: 28450000 },
-      { symbol: "CK", name: "บมจ. ช.การช่าง", sector: "Construction", price: 19.30, prevClose: 19.10, open: 19.20, high: 19.50, low: 19.10, volume: 6540800 },
-      { symbol: "CKP", name: "บมจ. ซีเค พาวเวอร์", sector: "Energy", price: 3.44, prevClose: 3.44, open: 3.44, high: 3.48, low: 3.40, volume: 11230400 },
-      { symbol: "COCOCO", name: "บมจ. ไทย โคโคนัท", sector: "Food & Beverage", price: 11.40, prevClose: 11.10, open: 11.20, high: 11.60, low: 11.10, volume: 15840200 },
-      { symbol: "COM7", name: "บมจ. คอมเซเว่น", sector: "Commerce", price: 26.50, prevClose: 25.75, open: 26.00, high: 26.75, low: 25.75, volume: 16420900 },
-      { symbol: "CPALL", name: "บมจ. ซีพี ออลล์", sector: "Commerce", price: 63.25, prevClose: 62.50, open: 62.75, high: 63.75, low: 62.50, volume: 34850200 },
-      { symbol: "CPF", name: "บมจ. เจริญโภคภัณฑ์อาหาร", sector: "Food & Beverage", price: 24.30, prevClose: 24.10, open: 24.20, high: 24.60, low: 24.00, volume: 26410500 },
-      { symbol: "CPN", name: "บมจ. เซ็นทรัลพัฒนา", sector: "Property", price: 61.50, prevClose: 61.00, open: 61.25, high: 62.00, low: 60.75, volume: 8940100 },
-      { symbol: "CRC", name: "บมจ. เซ็นทรัล รีเทล คอร์ปอเรชั่น", sector: "Commerce", price: 33.75, prevClose: 33.25, open: 33.50, high: 34.00, low: 33.25, volume: 14230600 },
-      { symbol: "DELTA", name: "บมจ. เดลต้า อีเลคโทรนิคส์ (ประเทศไทย)", sector: "Electronic Components", price: 154.50, prevClose: 148.00, open: 149.50, high: 156.00, low: 149.00, volume: 24850400 },
-      { symbol: "DOHOME", name: "บมจ. ดูโฮม", sector: "Commerce", price: 10.20, prevClose: 10.30, open: 10.30, high: 10.40, low: 10.10, volume: 8420100 },
-      { symbol: "EA", name: "บมจ. พลังงานบริสุทธิ์", sector: "Energy", price: 4.82, prevClose: 5.05, open: 5.00, high: 5.05, low: 4.76, volume: 112450800 },
-      { symbol: "EGCO", name: "บมจ. ผลิตไฟฟ้า", sector: "Energy", price: 118.50, prevClose: 118.00, open: 118.00, high: 119.50, low: 117.50, volume: 1120400 },
-      { symbol: "ERW", name: "บมจ. ดิ เอราวัณ กรุ๊ป", sector: "Tourism", price: 3.96, prevClose: 3.92, open: 3.94, high: 4.02, low: 3.90, volume: 24510200 },
-      { symbol: "GFPT", name: "บมจ. จีเอฟพีที", sector: "Food & Beverage", price: 11.30, prevClose: 11.30, open: 11.30, high: 11.40, low: 11.20, volume: 3210500 },
-      { symbol: "GLOBAL", name: "บมจ. สยามโกลบอลเฮ้าส์", sector: "Commerce", price: 15.40, prevClose: 15.60, open: 15.60, high: 15.70, low: 15.30, volume: 9450200 },
-      { symbol: "GPSC", name: "บมจ. โกลบอล เพาเวอร์ ซินเนอร์ยี่", sector: "Energy", price: 41.25, prevClose: 42.00, open: 41.75, high: 42.25, low: 41.00, volume: 11420800 },
-      { symbol: "GULF", name: "บมจ. กัลฟ์ เอ็นเนอร์จี ดีเวลลอปเมนท์", sector: "Energy", price: 64.50, prevClose: 63.25, open: 63.50, high: 65.00, low: 63.25, volume: 38450200 },
-      { symbol: "GUNKUL", name: "บมจ. กันกุลเอ็นจิเนียริ่ง", sector: "Energy", price: 2.34, prevClose: 2.34, open: 2.34, high: 2.38, low: 2.32, volume: 29840100 },
-      { symbol: "HANA", name: "บมจ. ฮานา ไมโครอิเล็คโทรนิคส", sector: "Electronic Components", price: 37.50, prevClose: 36.25, open: 36.50, high: 38.00, low: 36.25, volume: 14850900 },
-      { symbol: "HMPRO", name: "บมจ. โฮม โปรดักส์ เซ็นเตอร์", sector: "Commerce", price: 9.65, prevClose: 9.70, open: 9.70, high: 9.75, low: 9.60, volume: 28450600 },
-      { symbol: "ICHI", name: "บมจ. อิชิตัน กรุ๊ป", sector: "Food & Beverage", price: 15.20, prevClose: 15.00, open: 15.10, high: 15.40, low: 15.00, volume: 8420300 },
-      { symbol: "IRPC", name: "บมจ. ไออาร์พีซี", sector: "Energy", price: 1.42, prevClose: 1.44, open: 1.44, high: 1.45, low: 1.41, volume: 89450000 },
-      { symbol: "ITC", name: "บมจ. ไอ-เทล คอร์ปอเรชั่น", sector: "Food & Beverage", price: 22.80, prevClose: 22.40, open: 22.50, high: 23.00, low: 22.40, volume: 7850400 },
-      { symbol: "IVL", name: "บมจ. อินโดรามา เวนเจอร์ส", sector: "Petrochemicals", price: 24.80, prevClose: 25.25, open: 25.25, high: 25.50, low: 24.60, volume: 18420500 },
-      { symbol: "JAS", name: "บมจ. จัสมิน อินเตอร์เนชั่นแนล", sector: "ICT", price: 2.24, prevClose: 2.18, open: 2.20, high: 2.28, low: 2.18, volume: 95420800 },
-      { symbol: "JMART", name: "บมจ. เจมาร์ท กรุ๊ป โฮลดิ้งส์", sector: "Commerce", price: 13.80, prevClose: 14.10, open: 14.10, high: 14.20, low: 13.70, volume: 15420100 },
-      { symbol: "JMT", name: "บมจ. เจ เอ็ม ที เน็ทเวอร์ค เซอร์วิสเซ็ส", sector: "Finance", price: 18.20, prevClose: 18.70, open: 18.60, high: 18.80, low: 18.00, volume: 22450800 },
-      { symbol: "JTS", name: "บมจ. จัสมิน เทคโนโลยี โซลูชั่น", sector: "ICT", price: 66.50, prevClose: 65.00, open: 65.50, high: 67.25, low: 65.00, volume: 1420500 },
-      { symbol: "KBANK", name: "บมจ. ธนาคารกสิกรไทย", sector: "Banking", price: 154.00, prevClose: 152.50, open: 153.00, high: 155.00, low: 152.50, volume: 14850600 },
-      { symbol: "KCE", name: "บมจ. เคซีอี อีเลคโทรนิคส์", sector: "Electronic Components", price: 32.25, prevClose: 31.50, open: 31.75, high: 32.75, low: 31.50, volume: 12450900 },
-      { symbol: "KKP", name: "บมจ. ธนาคารเกียรตินาคินภัทร", sector: "Banking", price: 52.25, prevClose: 51.75, open: 52.00, high: 52.75, low: 51.75, volume: 3840200 },
-      { symbol: "KTB", name: "บมจ. ธนาคารกรุงไทย", sector: "Banking", price: 21.10, prevClose: 20.80, open: 20.90, high: 21.20, low: 20.80, volume: 48920500 },
-      { symbol: "KTC", name: "บมจ. บัตรกรุงไทย", sector: "Finance", price: 48.50, prevClose: 48.00, open: 48.25, high: 49.00, low: 48.00, volume: 7420800 },
-      { symbol: "LH", name: "บมจ. แลนด์แอนด์เฮ้าส์", sector: "Property", price: 5.55, prevClose: 5.60, open: 5.60, high: 5.65, low: 5.50, volume: 34850100 },
-      { symbol: "M", name: "บมจ. เอ็มเค เรสโตรองต์ กรุ๊ป", sector: "Food & Beverage", price: 26.75, prevClose: 27.00, open: 27.00, high: 27.25, low: 26.50, volume: 2140500 },
-      { symbol: "MEGA", name: "บมจ. เมก้า ไลฟ์ไซแอ็นซ์", sector: "Commerce", price: 38.25, prevClose: 38.00, open: 38.00, high: 38.75, low: 37.75, volume: 1950400 },
-      { symbol: "MINT", name: "บมจ. ไมเนอร์ อินเตอร์เนชั่นแนล", sector: "Tourism", price: 27.50, prevClose: 27.00, open: 27.25, high: 27.75, low: 27.00, volume: 24850200 },
-      { symbol: "MOSHI", name: "บมจ. โมชิ โมชิ รีเทล คอร์ปอเรชั่น", sector: "Commerce", price: 45.25, prevClose: 44.50, open: 44.75, high: 45.75, low: 44.50, volume: 1450200 },
-      { symbol: "MRDIYT", name: "บมจ. มิสเตอร์. ดี.ไอ.วาย. โฮลดิ้ง (ประเทศไทย)", sector: "Commerce", price: 11.80, prevClose: 11.50, open: 11.60, high: 12.00, low: 11.50, volume: 18450200 },
-      { symbol: "MTC", name: "บมจ. เมืองไทย แคปปิตอล", sector: "Finance", price: 49.25, prevClose: 48.50, open: 48.75, high: 49.75, low: 48.50, volume: 9840500 },
-      { symbol: "OR", name: "บมจ. ปตท. น้ำมันและการค้าปลีก", sector: "Energy", price: 14.80, prevClose: 14.90, open: 14.90, high: 15.00, low: 14.70, volume: 26450800 },
-      { symbol: "OSP", name: "บมจ. โอสถสภา", sector: "Food & Beverage", price: 21.40, prevClose: 21.60, open: 21.60, high: 21.70, low: 21.30, volume: 11240500 },
-      { symbol: "PLANB", name: "บมจ. แพลน บี มีเดีย", sector: "Media", price: 7.45, prevClose: 7.35, open: 7.40, high: 7.55, low: 7.35, volume: 14230800 },
-      { symbol: "PR9", name: "บมจ. โรงพยาบาลพระรามเก้า", sector: "Healthcare", price: 24.40, prevClose: 23.90, open: 24.00, high: 24.60, low: 23.90, volume: 6840200 },
-      { symbol: "PRM", name: "บมจ. พริมา มารีน", sector: "Transportation", price: 8.55, prevClose: 8.45, open: 8.50, high: 8.65, low: 8.45, volume: 12450100 },
-      { symbol: "PTG", name: "บมจ. พีทีจี เอ็นเนอยี", sector: "Energy", price: 8.95, prevClose: 8.95, open: 8.95, high: 9.05, low: 8.85, volume: 7850200 },
-      { symbol: "PTT", name: "บมจ. ปตท.", sector: "Energy", price: 33.25, prevClose: 33.00, open: 33.00, high: 33.50, low: 32.75, volume: 68450900 },
-      { symbol: "PTTEP", name: "บมจ. ปตท. สำรวจและผลิตปิโตรเลียม", sector: "Energy", price: 128.50, prevClose: 127.00, open: 127.50, high: 129.50, low: 127.00, volume: 12450800 },
-      { symbol: "PTTGC", name: "บมจ. พีทีที โกลบอล เคมิคอล", sector: "Petrochemicals", price: 25.25, prevClose: 25.75, open: 25.75, high: 26.00, low: 25.00, volume: 24850100 },
-      { symbol: "QH", name: "บมจ. ควอลิตี้เฮ้าส์", sector: "Property", price: 1.78, prevClose: 1.78, open: 1.78, high: 1.80, low: 1.77, volume: 22450000 },
-      { symbol: "RATCH", name: "บมจ. ราช กรุ๊ป", sector: "Energy", price: 30.75, prevClose: 30.50, open: 30.50, high: 31.00, low: 30.50, volume: 4520800 },
-      { symbol: "RCL", name: "บมจ. อาร์ ซี แอล", sector: "Transportation", price: 26.50, prevClose: 25.75, open: 26.00, high: 26.75, low: 25.75, volume: 8940500 },
-      { symbol: "SAPPE", name: "บมจ. เซ็ปเป้", sector: "Food & Beverage", price: 68.50, prevClose: 69.25, open: 69.25, high: 69.75, low: 68.00, volume: 1420800 },
-      { symbol: "SAWAD", name: "บมจ. ศรีสวัสดิ์ คอร์ปอเรชั่น", sector: "Finance", price: 41.50, prevClose: 40.75, open: 41.00, high: 42.00, low: 40.75, volume: 11420500 },
-      { symbol: "SCB", name: "บมจ. เอสซีบี เอกซ์", sector: "Banking", price: 116.50, prevClose: 115.50, open: 115.50, high: 117.00, low: 115.00, volume: 12840900 },
-      { symbol: "SCC", name: "บมจ. ปูนซิเมนต์ไทย", sector: "Construction Materials", price: 184.50, prevClose: 186.50, open: 186.00, high: 187.00, low: 183.50, volume: 4850200 },
-      { symbol: "SCGP", name: "บมจ. เอสซีจี แพคเกจจิ้ง", sector: "Packaging", price: 22.40, prevClose: 22.90, open: 22.80, high: 23.00, low: 22.20, volume: 19450600 },
-      { symbol: "SIRI", name: "บมจ. แสนสิริ", sector: "Property", price: 1.82, prevClose: 1.80, open: 1.81, high: 1.84, low: 1.80, volume: 64230800 },
-      { symbol: "SISB", name: "บมจ. เอสไอเอสบี", sector: "Services", price: 32.75, prevClose: 32.25, open: 32.50, high: 33.00, low: 32.25, volume: 2840500 },
-      { symbol: "SJWD", name: "บมจ. เอสซีจี เจดับเบิ้ลยูดี โลจิสติกส์", sector: "Transportation", price: 11.20, prevClose: 11.30, open: 11.30, high: 11.40, low: 11.10, volume: 4120800 },
-      { symbol: "SKY", name: "บมจ. สกาย ไอซีที", sector: "ICT", price: 23.80, prevClose: 23.30, open: 23.40, high: 24.00, low: 23.30, volume: 4850100 },
-      { symbol: "SPALI", name: "บมจ. ศุภาลัย", sector: "Property", price: 18.60, prevClose: 18.60, open: 18.60, high: 18.80, low: 18.50, volume: 5420800 },
-      { symbol: "SPRC", name: "บมจ. สตาร์ ปิโตรเลียม รีไฟน์นิ่ง", sector: "Energy", price: 6.75, prevClose: 6.65, open: 6.70, high: 6.85, low: 6.65, volume: 28450200 },
-      { symbol: "STA", name: "บมจ. ศรีตรังแอโกรอินดัสทรี", sector: "Agribusiness", price: 19.40, prevClose: 19.70, open: 19.70, high: 19.80, low: 19.20, volume: 8420900 },
-      { symbol: "STECON", name: "บมจ. สเตคอน กรุ๊ป", sector: "Construction", price: 8.45, prevClose: 8.35, open: 8.40, high: 8.55, low: 8.30, volume: 12450800 },
-      { symbol: "STGT", name: "บมจ. ศรีตรังโกลฟส์ (ประเทศไทย)", sector: "Personal Products", price: 10.60, prevClose: 10.70, open: 10.70, high: 10.80, low: 10.50, volume: 6840500 },
-      { symbol: "TASCO", name: "บมจ. ทิปโก้แอสฟัลท์", sector: "Construction Materials", price: 18.20, prevClose: 18.10, open: 18.10, high: 18.30, low: 18.00, volume: 3420800 },
-      { symbol: "TCAP", name: "บมจ. ทุนธนชาต", sector: "Banking", price: 51.25, prevClose: 51.00, open: 51.00, high: 51.50, low: 50.75, volume: 2840100 },
-      { symbol: "TIDLOR", name: "บมจ. เงินติดล้อ", sector: "Finance", price: 17.60, prevClose: 17.30, open: 17.40, high: 17.80, low: 17.30, volume: 18450900 },
-      { symbol: "TISCO", name: "บมจ. ทิสโก้ไฟแนนเชียลกรุ๊ป", sector: "Banking", price: 97.75, prevClose: 97.50, open: 97.50, high: 98.25, low: 97.25, volume: 3420500 },
-      { symbol: "TLI", name: "บมจ. ไทยประกันชีวิต", sector: "Insurance", price: 11.40, prevClose: 11.20, open: 11.30, high: 11.50, low: 11.20, volume: 14850200 },
-      { symbol: "TOP", name: "บมจ. ไทยออยล์", sector: "Energy", price: 42.50, prevClose: 43.25, open: 43.00, high: 43.50, low: 42.25, volume: 16420800 },
-      { symbol: "TRUE", name: "บมจ. ทรู คอร์ปอเรชั่น", sector: "ICT", price: 11.90, prevClose: 11.50, open: 11.60, high: 12.10, low: 11.50, volume: 128450600 },
-      { symbol: "TTB", name: "บมจ. ธนาคารทหารไทยธนชาต", sector: "Banking", price: 1.86, prevClose: 1.84, open: 1.85, high: 1.88, low: 1.84, volume: 245820400 },
-      { symbol: "TU", name: "บมจ. ไทยยูเนี่ยน กรุ๊ป", sector: "Food & Beverage", price: 14.30, prevClose: 14.20, open: 14.20, high: 14.40, low: 14.10, volume: 15420800 },
-      { symbol: "VGI", name: "บมจ. วีจีไอ", sector: "Media", price: 2.86, prevClose: 2.78, open: 2.80, high: 2.92, low: 2.78, volume: 84520100 },
-      { symbol: "WHA", name: "บมจ. ดับบลิวเอชเอ คอร์ปอเรชั่น", sector: "Property", price: 5.85, prevClose: 5.75, open: 5.80, high: 5.95, low: 5.75, volume: 78450200 },
-      { symbol: "WHAUP", name: "บมจ. ดับบลิวเอชเอ ยูทิลิตี้ส์ แอนด์ พาวเวอร์", sector: "Energy", price: 5.15, prevClose: 5.10, open: 5.10, high: 5.20, low: 5.10, volume: 11240800 }
-    ];
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxRUuGSgNNKFyM8o_OmzfWMNRck-TJS0crLgO2yKwyeB4PEqHrf1TYqzw_bvwNjpW78Rw/exec';
+    const CACHE_KEY = 'set100_gsheet_cache_v1';
+    const WATCHLIST_KEY = 'set100_watchlist_v1';
+    const API_URL_KEY = 'set100_apps_script_url_v1';
 
-    // ตรวจสอบให้แน่ใจว่าครบ 100 ตัวพอดี (หากมีเกิน/ขาด ให้ตัดหรือเติมให้ครบ 100)
-    const SET100_DATA = SET100_MASTER.slice(0, 100).map(item => {
-      const change = +(item.price - item.prevClose).toFixed(2);
-      const changePercent = +((change / item.prevClose) * 100).toFixed(2);
-      const value = +((item.price * item.volume) / 1000000).toFixed(2); // ล้านบาท
-      return { ...item, change, changePercent, value, flash: '' };
-    });
-
-    // Application State
-    let stocks = [...SET100_DATA];
+    let apiUrl = localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL;
+    let stocks = [];
     let currentFilter = 'ALL';
     let currentSector = 'ALL';
     let searchQuery = '';
     let sortConfig = { key: 'symbol', direction: 'asc' };
-    let watchlist = JSON.parse(localStorage.getItem('set100_watchlist') || '["PTT","DELTA","ADVANC","KBANK","AOT","CPALL","GULF","BDMS"]');
-    let simInterval = null;
-    let isSimulating = false;
+    let watchlist = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || '["PTT","DELTA","ADVANC","KBANK","AOT","CPALL","GULF","BDMS"]');
+    let autoRefreshTimer = null;
 
-    // กฎช่วงราคา (Tick Size) ของตลาดหลักทรัพย์แห่งประเทศไทย (SET)
-    function getSetTickSize(price) {
-      if (price < 2) return 0.01;
-      if (price < 5) return 0.02;
-      if (price < 10) return 0.05;
-      if (price < 25) return 0.10;
-      if (price < 100) return 0.25;
-      if (price < 200) return 0.50;
-      if (price < 400) return 1.00;
-      return 2.00;
-    }
+    // Formatting Helpers
+    const fmtPrice = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+    const fmtCompact = (n) => {
+      const num = Number(n) || 0;
+      if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+      if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+      if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+      return fmtInt(num);
+    };
 
-    function roundToSetTick(price) {
-      const tick = getSetTickSize(price);
-      const decimals = tick < 0.1 ? 2 : (tick < 1 ? 2 : 2);
-      return +(Math.round(price / tick) * tick).toFixed(decimals);
-    }
-
-    // Formatters
-    const fmtPrice = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const fmtInt = (n) => Math.round(n).toLocaleString('en-US');
-    const fmtValue = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-    function updateTimestamp(labelPrefix = '') {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      const dateStr = now.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' });
-      document.getElementById('last-updated').textContent = `${dateStr} ${timeStr} ${labelPrefix}`;
-    }
-
-    function showBanner(msg, type = 'info') {
-      const banner = document.getElementById('status-banner');
-      const msgEl = document.getElementById('status-banner-msg');
-      banner.className = 'rounded-lg px-4 py-2.5 text-xs flex items-center justify-between border ';
-      if (type === 'success') {
-        banner.className += 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
-      } else if (type === 'warning') {
-        banner.className += 'bg-amber-500/10 border-amber-500/30 text-amber-300';
-      } else {
-        banner.className += 'bg-blue-500/10 border-blue-500/30 text-blue-300';
+    function formatThaiDateTime(isoString) {
+      try {
+        const d = isoString ? new Date(isoString) : new Date();
+        if (isNaN(d.getTime())) return String(isoString);
+        return d.toLocaleString('th-TH', {
+          timeZone: 'Asia/Bangkok',
+          year: 'numeric',
+          month: 'short',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      } catch (e) {
+        return new Date().toLocaleTimeString('th-TH');
       }
+    }
+
+    function setConnectionStatus(state, text) {
+      const badge = document.getElementById('status-badge');
+      const dot = document.getElementById('status-dot');
+      const label = document.getElementById('status-text');
+      label.textContent = text;
+
+      if (state === 'live') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+      } else if (state === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/15 text-blue-400 border border-blue-500/30';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping';
+      } else if (state === 'cached') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/15 text-rose-400 border border-rose-500/30';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+      }
+    }
+
+    function showAlert(msg, type = 'info', showRetry = false) {
+      const banner = document.getElementById('alert-banner');
+      const msgEl = document.getElementById('alert-msg');
+      const retryBtn = document.getElementById('alert-retry-btn');
+
+      banner.className = 'rounded-xl px-4 py-3 text-xs flex items-center justify-between border ';
+      if (type === 'success') banner.className += 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+      else if (type === 'error') banner.className += 'bg-rose-500/10 border-rose-500/30 text-rose-300';
+      else banner.className += 'bg-blue-500/10 border-blue-500/30 text-blue-300';
+
       msgEl.textContent = msg;
+      if (showRetry) retryBtn.classList.remove('hidden');
+      else retryBtn.classList.add('hidden');
       banner.classList.remove('hidden');
     }
 
-    // Populate Sector Dropdown
-    function initSectors() {
-      const sectors = [...new Set(stocks.map(s => s.sector))].sort();
+    // Normalize & validate stock rows returned from Google Apps Script
+    function normalizeStocks(rawStocks) {
+      return (rawStocks || []).map(item => {
+        const price = Number(item.price) || 0;
+        const prevClose = Number(item.prevClose) || 0;
+        let change = Number(item.change);
+        let changePct = Number(item.changePct);
+
+        // คำนวณและตรวจสอบความถูกต้องของ Change และ Change % เทียบกับราคาปิดก่อนหน้า
+        if (price > 0 && prevClose > 0) {
+          const calcChange = +(price - prevClose).toFixed(2);
+          const calcPct = +((calcChange / prevClose) * 100).toFixed(2);
+          if (isNaN(change) || Math.abs(change - calcChange) > 0.05) {
+            change = calcChange;
+          }
+          // หากค่าในชีตถูกเก็บเป็นทศนิยม (เช่น 0.015 แทน 1.5%) ให้ปรับให้ตรงกัน
+          if (isNaN(changePct) || Math.abs(changePct - calcPct) > 0.1) {
+            changePct = calcPct;
+          }
+        } else {
+          change = isNaN(change) ? 0 : +change.toFixed(2);
+          changePct = isNaN(changePct) ? 0 : +changePct.toFixed(2);
+        }
+
+        const volume = Number(item.volume) || 0;
+        let value = Number(item.value) || 0;
+        // หากในชีตยังไม่มีคอลัมน์ Value ให้คำนวณประมาณการ (ราคา * ปริมาณ / 1,000,000)
+        if (value === 0 && price > 0 && volume > 0) {
+          value = +((price * volume) / 1000000).toFixed(2);
+        }
+
+        return {
+          symbol: String(item.symbol || '').trim().toUpperCase(),
+          name: String(item.name || item.symbol || '').trim(),
+          sector: String(item.sector || 'Other').trim(),
+          price,
+          prevClose,
+          change,
+          changePct,
+          open: Number(item.open) || price,
+          high: Number(item.high) || price,
+          low: Number(item.low) || price,
+          volume,
+          value,
+          marketCap: Number(item.marketCap) || 0,
+          lastTrade: item.lastTrade || ''
+        };
+      }).filter(s => s.symbol);
+    }
+
+    // Render skeleton loading rows while initial fetch is running
+    function renderSkeletonRows() {
+      const tbody = document.getElementById('stock-table-body');
+      tbody.innerHTML = Array.from({ length: 12 }).map(() => `
+        <tr class="border-b border-slate-800/50">
+          <td class="py-3.5 pl-4 pr-2"><div class="w-4 h-4 rounded skeleton mx-auto"></div></td>
+          <td class="py-3.5 px-3"><div class="w-28 h-4 rounded skeleton mb-1.5"></div><div class="w-40 h-3 rounded skeleton"></div></td>
+          <td class="py-3.5 px-3 hidden xl:table-cell"><div class="w-24 h-4 rounded skeleton"></div></td>
+          <td class="py-3.5 px-3"><div class="w-16 h-4 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 px-3"><div class="w-14 h-4 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 px-3"><div class="w-16 h-6 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 px-3 hidden lg:table-cell"><div class="w-24 h-4 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 px-3 hidden md:table-cell"><div class="w-28 h-4 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 px-3 hidden sm:table-cell"><div class="w-20 h-4 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 px-3"><div class="w-20 h-4 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 px-3 hidden 2xl:table-cell"><div class="w-24 h-4 rounded skeleton ml-auto"></div></td>
+          <td class="py-3.5 pl-3 pr-4"><div class="w-24 h-7 rounded skeleton mx-auto"></div></td>
+        </tr>
+      `).join('');
+    }
+
+    // Fetch live JSON data from Google Apps Script
+    async function fetchSheetData(isManual = false) {
+      const btn = document.getElementById('btn-sync');
+      const icon = document.getElementById('sync-icon');
+
+      btn.disabled = true;
+      icon.classList.add('animate-spin');
+      setConnectionStatus('syncing', 'กำลังดึงข้อมูลจาก Google Sheets...');
+
+      try {
+        // เพิ่ม timestamp query parameter เพื่อป้องกันเบราว์เซอร์ cache คำตอบเก่า
+        const sep = apiUrl.includes('?') ? '&' : '?';
+        const requestUrl = `${apiUrl}${sep}t=${Date.now()}`;
+
+        const response = await fetch(requestUrl, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data || !Array.isArray(data.stocks) || data.stocks.length === 0) {
+          throw new Error('ไม่พบข้อมูลหุ้นในโครงสร้าง JSON ที่ส่งกลับมา');
+        }
+
+        stocks = normalizeStocks(data.stocks);
+        const updatedAt = data.updatedAt || new Date().toISOString();
+
+        // Save to localStorage cache
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          updatedAt,
+          stocks
+        }));
+
+        document.getElementById('last-updated').textContent = formatThaiDateTime(updatedAt);
+        setConnectionStatus('live', `Live from Google Sheets (${stocks.length} ตัว)`);
+        populateSectorDropdown();
+        renderAll();
+
+        if (isManual) {
+          showAlert(`อัปเดตข้อมูลหุ้น SET100 ล่าสุดจาก Google Sheets สำเร็จ (${stocks.length} หลักทรัพย์)`, 'success');
+          setTimeout(() => document.getElementById('alert-banner').classList.add('hidden'), 4000);
+        } else {
+          document.getElementById('alert-banner').classList.add('hidden');
+        }
+      } catch (err) {
+        console.error('Google Sheets Sync Error:', err);
+        if (stocks.length > 0) {
+          setConnectionStatus('cached', 'แสดงข้อมูลล่าสุดจาก Cache');
+          showAlert(`ไม่สามารถเชื่อมต่อ Google Apps Script ชั่วคราว (${err.message}) — กำลังแสดงข้อมูลล่าสุดที่บันทึกไว้`, 'error', true);
+        } else {
+          setConnectionStatus('error', 'เชื่อมต่อไม่สำเร็จ');
+          showAlert(`เกิดข้อผิดพลาดในการดึงข้อมูลจาก Google Apps Script (${err.message}) กรุณาตรวจสอบสิทธิ์การเข้าถึง Web App เป็น "ทุกคน (Anyone)"`, 'error', true);
+        }
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    function populateSectorDropdown() {
       const select = document.getElementById('sector-select');
+      const previous = select.value;
+      const sectors = [...new Set(stocks.map(s => s.sector).filter(Boolean))].sort();
+
+      select.innerHTML = '<option value="ALL">ทุกกลุ่มอุตสาหกรรม (All Sectors)</option>';
       sectors.forEach(sec => {
         const opt = document.createElement('option');
         opt.value = sec;
         opt.textContent = sec;
         select.appendChild(opt);
       });
-    }
-
-    // ดึงข้อมูลจริงจากตลาดไทยผ่าน Yahoo Finance API (.BK) พร้อมระบบ Fallback
-    async function fetchLiveMarketData() {
-      const btn = document.getElementById('btn-refresh');
-      const icon = document.getElementById('refresh-icon');
-      const badgeText = document.getElementById('data-source-text');
-
-      btn.disabled = true;
-      icon.classList.add('animate-spin');
-      badgeText.textContent = 'กำลังดึงข้อมูลตลาด...';
-
-      try {
-        // แบ่งดึงข้อมูลเป็น 2 ชุด (ชุดละ 50 ตัว) เพื่อไม่ให้ URL ยาวเกินไป
-        const symbols1 = stocks.slice(0, 50).map(s => `${s.symbol}.BK`).join(',');
-        const symbols2 = stocks.slice(50, 100).map(s => `${s.symbol}.BK`).join(',');
-
-        const fetchBatch = async (symList) => {
-          const targetUrl = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symList)}`;
-          const proxies = [
-            `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-            `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-          ];
-
-          for (const proxyUrl of proxies) {
-            try {
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), 6500);
-              const res = await fetch(proxyUrl, { signal: controller.signal });
-              clearTimeout(timeoutId);
-              if (res.ok) {
-                const json = await res.json();
-                if (json?.quoteResponse?.result?.length > 0) {
-                  return json.quoteResponse.result;
-                }
-              }
-            } catch (e) {
-              // ลอง Proxy ถัดไป
-            }
-          }
-          return null;
-        };
-
-        const [res1, res2] = await Promise.all([fetchBatch(symbols1), fetchBatch(symbols2)]);
-        const combined = [...(res1 || []), ...(res2 || [])];
-
-        if (combined.length >= 20) {
-          const quoteMap = {};
-          combined.forEach(q => {
-            const cleanSym = q.symbol.replace('.BK', '');
-            quoteMap[cleanSym] = q;
-          });
-
-          let updatedCount = 0;
-          stocks = stocks.map(st => {
-            const q = quoteMap[st.symbol];
-            if (q && q.regularMarketPrice) {
-              updatedCount++;
-              const price = +q.regularMarketPrice.toFixed(2);
-              const prevClose = +(q.regularMarketPreviousClose || st.prevClose).toFixed(2);
-              const change = +(price - prevClose).toFixed(2);
-              const changePercent = +((change / prevClose) * 100).toFixed(2);
-              const volume = q.regularMarketVolume || st.volume;
-              const value = +((price * volume) / 1000000).toFixed(2);
-              return {
-                ...st,
-                price,
-                prevClose,
-                open: +(q.regularMarketOpen || price).toFixed(2),
-                high: +(q.regularMarketDayHigh || price).toFixed(2),
-                low: +(q.regularMarketDayLow || price).toFixed(2),
-                volume,
-                change,
-                changePercent,
-                value,
-                flash: change > 0 ? 'flash-up' : (change < 0 ? 'flash-down' : '')
-              };
-            }
-            return st;
-          });
-
-          badgeText.textContent = `เชื่อมต่อข้อมูลตลาดแล้ว (${updatedCount} ตัว)`;
-          updateTimestamp('(Real Market Feed)');
-          showBanner(`อัปเดตราคาหุ้น SET100 จากตลาดหลักทรัพย์สำเร็จ (${updatedCount}/100 หลักทรัพย์)`, 'success');
-        } else {
-          throw new Error('Proxy rate-limited or market closed');
-        }
-      } catch (err) {
-        badgeText.textContent = 'SET100 Market Feed (Baseline)';
-        updateTimestamp('(Market Snapshot)');
-        showBanner('แสดงข้อมูลชุดอ้างอิง SET100 ล่าสุดครบทั้ง 100 หลักทรัพย์ (หากต้องการดูความเคลื่อนไหวแบบสด สามารถกดปุ่ม "จำลองราคาวิ่ง" ด้านบนได้)', 'info');
-      } finally {
-        btn.disabled = false;
-        icon.classList.remove('animate-spin');
-        renderAll();
+      if (sectors.includes(previous)) {
+        select.value = previous;
       }
     }
 
-    // โหมดจำลองราคาวิ่งตามกฎ Tick Size ของตลาดหลักทรัพย์แห่งประเทศไทย
-    function toggleSimulation() {
-      isSimulating = !isSimulating;
-      const indicator = document.getElementById('sim-indicator');
-      const btn = document.getElementById('btn-sim-tick');
-      const badgeText = document.getElementById('data-source-text');
-
-      if (isSimulating) {
-        indicator.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-        btn.classList.add('border-emerald-500/50', 'text-emerald-300');
-        badgeText.textContent = 'Live Tick Simulation';
-        simInterval = setInterval(() => {
-          // สุ่มอัปเดตหุ้นครั้งละ 12-18 ตัว
-          const indices = new Set();
-          while (indices.size < 15) {
-            indices.add(Math.floor(Math.random() * stocks.length));
-          }
-
-          indices.forEach(idx => {
-            const st = stocks[idx];
-            const tick = getSetTickSize(st.price);
-            const step = (Math.random() > 0.48 ? 1 : -1) * tick;
-            let newPrice = roundToSetTick(st.price + step);
-            // จำกัด Ceiling / Floor ±30%
-            const floor = roundToSetTick(st.prevClose * 0.7);
-            const ceiling = roundToSetTick(st.prevClose * 1.3);
-            newPrice = Math.max(floor, Math.min(ceiling, newPrice));
-
-            const addVol = Math.floor(Math.random() * 85000) + 5000;
-            const newVol = st.volume + addVol;
-            const change = +(newPrice - st.prevClose).toFixed(2);
-            const changePercent = +((change / st.prevClose) * 100).toFixed(2);
-            const value = +((newPrice * newVol) / 1000000).toFixed(2);
-
-            stocks[idx] = {
-              ...st,
-              price: newPrice,
-              high: Math.max(st.high, newPrice),
-              low: Math.min(st.low, newPrice),
-              volume: newVol,
-              change,
-              changePercent,
-              value,
-              flash: step > 0 ? 'flash-up' : 'flash-down'
-            };
-          });
-
-          updateTimestamp('(Live Sim)');
-          renderAll();
-          // ล้างคลาสกระพริบหลังแสดงผล
-          setTimeout(() => {
-            stocks.forEach(s => s.flash = '');
-          }, 700);
-        }, 1800);
-      } else {
-        clearInterval(simInterval);
-        indicator.className = 'w-2 h-2 rounded-full bg-slate-500';
-        btn.classList.remove('border-emerald-500/50', 'text-emerald-300');
-        badgeText.textContent = 'SET100 Market Feed';
-      }
-    }
-
-    // คำนวณและแสดงผลส่วนสรุปตลาด (Market Summary & Breadth)
+    // Render Market Summary & Breadth
     function renderSummary() {
       let up = 0, down = 0, unchanged = 0;
       let totalValue = 0;
       let totalVol = 0;
-      let avgPctChange = 0;
+      let totalMcap = 0;
+      let activeCount = 0;
 
       stocks.forEach(s => {
+        if (s.price > 0) activeCount++;
         if (s.change > 0) up++;
         else if (s.change < 0) down++;
         else unchanged++;
+
         totalValue += s.value;
         totalVol += s.volume;
-        avgPctChange += s.changePercent;
+        totalMcap += s.marketCap;
       });
 
-      avgPctChange = avgPctChange / stocks.length;
+      const total = stocks.length || 1;
+      const upPct = ((up / total) * 100).toFixed(1);
+      const unchPct = ((unchanged / total) * 100).toFixed(1);
+      const downPct = ((down / total) * 100).toFixed(1);
 
-      // อัปเดตดัชนี SET100 จำลองตามค่าเฉลี่ยการเปลี่ยนแปลงขององค์ประกอบ
-      const baseSet100 = 1972.25;
-      const currentSet100 = +(baseSet100 * (1 + avgPctChange / 100)).toFixed(2);
-      const set100Diff = +(currentSet100 - baseSet100).toFixed(2);
-      const set100El = document.getElementById('idx-set100-val');
-      const set100ChgEl = document.getElementById('idx-set100-chg');
+      document.getElementById('summary-total-value').textContent = fmtPrice(totalValue);
+      document.getElementById('summary-active-count').textContent = activeCount;
 
-      set100El.textContent = fmtPrice(currentSet100);
-      const sign = set100Diff >= 0 ? '+' : '';
-      set100ChgEl.textContent = `${sign}${fmtPrice(set100Diff)} (${sign}${avgPctChange.toFixed(2)}%)`;
-      set100ChgEl.className = `text-sm font-mono font-semibold tabular-nums ${set100Diff >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`;
+      const volEl = document.getElementById('summary-total-vol');
+      volEl.textContent = fmtCompact(totalVol);
+      volEl.title = `${fmtInt(totalVol)} หุ้น`;
 
-      // มูลค่าและปริมาณรวม
-      document.getElementById('summary-total-value').textContent = fmtValue(totalValue);
-      document.getElementById('summary-total-vol').textContent = fmtInt(totalVol);
+      document.getElementById('summary-total-mcap').textContent = `${fmtPrice(totalMcap)} ลบ.`;
 
-      // Breadth Counts & Bars
       document.getElementById('count-up').textContent = up;
       document.getElementById('count-unchanged').textContent = unchanged;
       document.getElementById('count-down').textContent = down;
 
+      document.getElementById('pct-up').textContent = `${upPct}%`;
+      document.getElementById('pct-unchanged').textContent = `${unchPct}%`;
+      document.getElementById('pct-down').textContent = `${downPct}%`;
+
+      document.getElementById('bar-up').style.width = `${upPct}%`;
+      document.getElementById('bar-unchanged').style.width = `${unchPct}%`;
+      document.getElementById('bar-down').style.width = `${downPct}%`;
+
+      document.getElementById('tab-all-count').textContent = stocks.length;
       document.getElementById('tab-up-count').textContent = up;
       document.getElementById('tab-down-count').textContent = down;
       document.getElementById('tab-unch-count').textContent = unchanged;
       document.getElementById('tab-watch-count').textContent = watchlist.length;
 
-      document.getElementById('bar-up').style.width = `${up}%`;
-      document.getElementById('bar-unchanged').style.width = `${unchanged}%`;
-      document.getElementById('bar-down').style.width = `${down}%`;
-
-      const sentimentEl = document.getElementById('breadth-sentiment');
-      if (up > down + 10) {
-        sentimentEl.textContent = 'ภาวะตลาด: เชิงบวก (Bullish)';
-        sentimentEl.className = 'text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400';
-      } else if (down > up + 10) {
-        sentimentEl.textContent = 'ภาวะตลาด: เชิงลบ (Bearish)';
-        sentimentEl.className = 'text-xs font-semibold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400';
+      const breadthBadge = document.getElementById('breadth-badge');
+      if (up > down + 8) {
+        breadthBadge.textContent = 'ภาวะตลาด: เชิงบวก (Bullish)';
+        breadthBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      } else if (down > up + 8) {
+        breadthBadge.textContent = 'ภาวะตลาด: เชิงลบ (Bearish)';
+        breadthBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30';
       } else {
-        sentimentEl.textContent = 'ภาวะตลาด: แกว่งตัวออกข้าง (Sideways)';
-        sentimentEl.className = 'text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400';
+        breadthBadge.textContent = 'ภาวะตลาด: แกว่งตัว (Sideways)';
+        breadthBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
       }
     }
 
-    // แสดงผล Top 5 Cards (Gainers, Losers, Most Value, Most Volume)
+    // Render Top 5 Movers Cards
     function renderMovers() {
-      const gainers = [...stocks].sort((a, b) => b.changePercent - a.changePercent).slice(0, 5);
-      const losers = [...stocks].sort((a, b) => a.changePercent - b.changePercent).slice(0, 5);
-      const mostValue = [...stocks].sort((a, b) => b.value - a.value).slice(0, 5);
-      const mostVolume = [...stocks].sort((a, b) => b.volume - a.volume).slice(0, 5);
+      const validStocks = stocks.filter(s => s.price > 0);
+      const gainers = [...validStocks].sort((a, b) => b.changePct - a.changePct).slice(0, 5);
+      const losers = [...validStocks].sort((a, b) => a.changePct - b.changePct).slice(0, 5);
+      const mostValue = [...validStocks].sort((a, b) => b.value - a.value).slice(0, 5);
+      const mostVolume = [...validStocks].sort((a, b) => b.volume - a.volume).slice(0, 5);
 
-      const buildRow = (item, idx, metricType) => {
-        const isUp = item.change > 0;
-        const isDown = item.change < 0;
-        const colorClass = isUp ? 'text-[#089981]' : (isDown ? 'text-[#f23645]' : 'text-[#f59e0b]');
-        const badgeBg = isUp ? 'bg-[#089981]/15 text-[#089981]' : (isDown ? 'bg-[#f23645]/15 text-[#f23645]' : 'bg-[#f59e0b]/15 text-[#f59e0b]');
-        const sign = isUp ? '+' : '';
-
-        let rightMetric = '';
-        if (metricType === 'PCT') {
-          rightMetric = `<span class="px-2 py-0.5 rounded text-xs font-mono font-semibold ${badgeBg}">${sign}${item.changePercent.toFixed(2)}%</span>`;
-        } else if (metricType === 'VALUE') {
-          rightMetric = `<span class="text-xs font-mono font-semibold text-blue-400">${fmtValue(item.value)} ลบ.</span>`;
-        } else if (metricType === 'VOLUME') {
-          rightMetric = `<span class="text-xs font-mono font-semibold text-purple-400">${(item.volume / 1000000).toFixed(2)}M</span>`;
+      const renderCardRows = (list, type) => {
+        if (list.length === 0) {
+          return '<div class="p-6 text-center text-xs text-slate-500">ไม่มีข้อมูล</div>';
         }
+        return list.map((s, idx) => {
+          const isUp = s.change > 0;
+          const isDown = s.change < 0;
+          const priceColor = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-amber-400');
+          const pillClass = isUp
+            ? 'bg-emerald-500/15 text-emerald-400'
+            : (isDown ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400');
+          const sign = isUp ? '+' : '';
 
-        return `
-          <div class="px-3.5 py-2.5 flex items-center justify-between hover:bg-[#1e222d] transition group">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-xs font-mono text-slate-500 w-3">${idx + 1}</span>
-              <div class="truncate">
-                <div class="flex items-center gap-1.5">
-                  <button onclick="focusStock('${item.symbol}')" class="font-bold text-xs text-white hover:text-blue-400 transition">${item.symbol}</button>
-                  <span class="text-[11px] font-mono ${colorClass}">${fmtPrice(item.price)}</span>
+          let metricHtml = '';
+          if (type === 'PCT') {
+            metricHtml = `<span class="px-2 py-0.5 rounded text-xs font-mono font-semibold tabular-nums ${pillClass}">${sign}${s.changePct.toFixed(2)}%</span>`;
+          } else if (type === 'VALUE') {
+            metricHtml = `
+              <div class="text-right">
+                <div class="text-xs font-mono font-semibold text-blue-400 tabular-nums">${fmtPrice(s.value)} ลบ.</div>
+                <div class="text-[10px] font-mono ${priceColor}">${sign}${s.changePct.toFixed(2)}%</div>
+              </div>`;
+          } else if (type === 'VOLUME') {
+            metricHtml = `
+              <div class="text-right">
+                <div class="text-xs font-mono font-semibold text-purple-400 tabular-nums">${fmtCompact(s.volume)}</div>
+                <div class="text-[10px] font-mono ${priceColor}">${sign}${s.changePct.toFixed(2)}%</div>
+              </div>`;
+          }
+
+          return `
+            <div class="px-3.5 py-2.5 flex items-center justify-between hover:bg-[#1e293b]/70 transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-xs font-mono text-slate-500 w-3">${idx + 1}</span>
+                <div class="truncate">
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="focusStock('${s.symbol}')" class="font-bold text-xs text-white hover:text-blue-400 transition">${s.symbol}</button>
+                    <span class="text-[11px] font-mono font-medium ${priceColor} tabular-nums">${fmtPrice(s.price)}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 truncate max-w-[130px]">${s.name}</div>
                 </div>
-                <div class="text-[10px] text-slate-400 truncate max-w-[130px]">${item.name}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${metricHtml}
+                <a href="https://www.tradingview.com/chart/?symbol=SET%3A${encodeURIComponent(s.symbol)}"
+                   target="_blank" rel="noopener noreferrer"
+                   title="เปิดกราฟ ${s.symbol} บน TradingView"
+                   class="p-1.5 rounded-lg bg-[#0b1120] hover:bg-blue-600 text-slate-400 hover:text-white border border-slate-800 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                  </svg>
+                </a>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              ${rightMetric}
-              <a href="https://www.tradingview.com/chart/?symbol=SET%3A${item.symbol}" target="_blank" rel="noopener noreferrer"
-                title="เปิดกราฟ ${item.symbol} บน TradingView"
-                class="p-1.5 rounded bg-[#0b0e14] hover:bg-blue-600 text-slate-400 hover:text-white border border-[#2a2e39] transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
-                </svg>
-              </a>
-            </div>
-          </div>
-        `;
+          `;
+        }).join('');
       };
 
-      document.getElementById('top-gainers-list').innerHTML = gainers.map((s, i) => buildRow(s, i, 'PCT')).join('');
-      document.getElementById('top-losers-list').innerHTML = losers.map((s, i) => buildRow(s, i, 'PCT')).join('');
-      document.getElementById('top-value-list').innerHTML = mostValue.map((s, i) => buildRow(s, i, 'VALUE')).join('');
-      document.getElementById('top-volume-list').innerHTML = mostVolume.map((s, i) => buildRow(s, i, 'VOLUME')).join('');
+      document.getElementById('top-gainers-list').innerHTML = renderCardRows(gainers, 'PCT');
+      document.getElementById('top-losers-list').innerHTML = renderCardRows(losers, 'PCT');
+      document.getElementById('top-value-list').innerHTML = renderCardRows(mostValue, 'VALUE');
+      document.getElementById('top-volume-list').innerHTML = renderCardRows(mostVolume, 'VOLUME');
     }
 
-    // กรองและเรียงลำดับข้อมูลตารางหลัก
+    // Filter & Sort Table Data
     function getFilteredAndSortedStocks() {
       return stocks
         .filter(s => {
@@ -862,6 +827,7 @@
           if (currentFilter === 'UNCHANGED' && s.change !== 0) return false;
           if (currentFilter === 'WATCHLIST' && !watchlist.includes(s.symbol)) return false;
           if (currentSector !== 'ALL' && s.sector !== currentSector) return false;
+
           if (searchQuery) {
             const q = searchQuery.toLowerCase();
             const matchSym = s.symbol.toLowerCase().includes(q);
@@ -873,8 +839,8 @@
         })
         .sort((a, b) => {
           const { key, direction } = sortConfig;
-          let valA = a[key];
-          let valB = b[key];
+          const valA = a[key];
+          const valB = b[key];
           if (typeof valA === 'string') {
             return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
           }
@@ -882,14 +848,14 @@
         });
     }
 
-    // แสดงผลตารางหุ้น SET100 ทั้งหมด
     function renderTable() {
       const filtered = getFilteredAndSortedStocks();
       const tbody = document.getElementById('stock-table-body');
       const emptyState = document.getElementById('empty-state');
+
       document.getElementById('visible-count-badge').textContent = `แสดง ${filtered.length} / ${stocks.length} ตัว`;
 
-      if (filtered.length === 0) {
+      if (filtered.length === 0 && stocks.length > 0) {
         tbody.innerHTML = '';
         emptyState.classList.remove('hidden');
         return;
@@ -901,18 +867,18 @@
         const isUp = s.change > 0;
         const isDown = s.change < 0;
         const isFav = watchlist.includes(s.symbol);
-        const textColor = isUp ? 'text-[#089981]' : (isDown ? 'text-[#f23645]' : 'text-[#f59e0b]');
+        const textColor = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-amber-400');
         const badgeClass = isUp
-          ? 'bg-[#089981]/15 text-[#089981] border-[#089981]/30'
-          : (isDown ? 'bg-[#f23645]/15 text-[#f23645] border-[#f23645]/30' : 'bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/30');
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : (isDown ? 'bg-rose-500/15 text-rose-400 border-rose-500/30' : 'bg-amber-500/15 text-amber-400 border-amber-500/30');
         const sign = isUp ? '+' : '';
 
-        // คำนวณตำแหน่งราคาปัจจุบันในกรอบ Low - High ของวัน
-        const rangeSpan = s.high - s.low;
-        const rangePos = rangeSpan > 0 ? Math.min(100, Math.max(0, ((s.price - s.low) / rangeSpan) * 100)) : 50;
+        // Intraday Low-High range dot position
+        const span = s.high - s.low;
+        const pos = span > 0 ? Math.min(100, Math.max(0, ((s.price - s.low) / span) * 100)) : 50;
 
         return `
-          <tr id="row-${s.symbol}" class="hover:bg-[#1e222d] transition-colors ${s.flash}">
+          <tr id="row-${s.symbol}" class="hover:bg-[#1e293b]/60 transition-colors">
             <!-- Watchlist Star -->
             <td class="py-3 pl-4 pr-2 text-center">
               <button onclick="toggleWatchlist('${s.symbol}')" title="เพิ่ม/ลบ รายการโปรด"
@@ -925,46 +891,50 @@
             <td class="py-3 px-3">
               <div class="flex items-center gap-2">
                 <span class="font-bold text-white tracking-wide">${s.symbol}</span>
-                <span class="lg:hidden text-[10px] px-1.5 py-0.5 rounded bg-[#2a2e39] text-slate-300">${s.sector}</span>
+                <span class="xl:hidden text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${s.sector}</span>
               </div>
-              <div class="text-xs text-slate-400 truncate max-w-[200px] sm:max-w-[260px]">${s.name}</div>
+              <div class="text-xs text-slate-400 truncate max-w-[190px] sm:max-w-[250px]">${s.name}</div>
             </td>
 
             <!-- Sector -->
-            <td class="py-3 px-3 hidden lg:table-cell">
-              <span class="text-xs px-2 py-0.5 rounded-md bg-[#0b0e14] border border-[#2a2e39] text-slate-300">
+            <td class="py-3 px-3 hidden xl:table-cell">
+              <span class="text-xs px-2 py-0.5 rounded-md bg-[#0b1120] border border-slate-800 text-slate-300">
                 ${s.sector}
               </span>
             </td>
 
-            <!-- Open & Intraday Range -->
-            <td class="py-3 px-3 text-right hidden md:table-cell">
-              <div class="text-xs font-mono text-slate-300 tabular-nums">
-                <span class="text-slate-500">O:</span>${fmtPrice(s.open)}
-                <span class="mx-1 text-slate-600">|</span>
-                <span class="text-slate-400">${fmtPrice(s.low)} - ${fmtPrice(s.high)}</span>
-              </div>
-              <div class="w-28 ml-auto h-1.5 bg-[#0b0e14] rounded-full mt-1.5 relative overflow-hidden">
-                <div class="h-full bg-blue-500/40 rounded-full" style="width: ${rangePos}%"></div>
-                <div class="w-1.5 h-1.5 rounded-full bg-blue-400 absolute top-0" style="left: calc(${rangePos}% - 3px)"></div>
-              </div>
-            </td>
-
             <!-- Last Price -->
             <td class="py-3 px-3 text-right font-mono font-bold text-base tabular-nums ${textColor}">
-              ${fmtPrice(s.price)}
+              ${s.price > 0 ? fmtPrice(s.price) : '-'}
             </td>
 
             <!-- Change -->
             <td class="py-3 px-3 text-right font-mono font-medium tabular-nums ${textColor}">
-              ${sign}${fmtPrice(s.change)}
+              ${s.price > 0 ? `${sign}${fmtPrice(s.change)}` : '-'}
             </td>
 
             <!-- % Change -->
             <td class="py-3 px-3 text-right">
               <span class="inline-block min-w-[74px] text-center px-2 py-1 rounded-md text-xs font-mono font-semibold border tabular-nums ${badgeClass}">
-                ${sign}${s.changePercent.toFixed(2)}%
+                ${s.price > 0 ? `${sign}${s.changePct.toFixed(2)}%` : '0.00%'}
               </span>
+            </td>
+
+            <!-- Open / Prev Close -->
+            <td class="py-3 px-3 text-right font-mono text-xs text-slate-300 tabular-nums hidden lg:table-cell">
+              <div><span class="text-slate-500">O:</span> ${fmtPrice(s.open)}</div>
+              <div class="text-[11px] text-slate-400"><span class="text-slate-500">P:</span> ${fmtPrice(s.prevClose)}</div>
+            </td>
+
+            <!-- Day Range -->
+            <td class="py-3 px-3 text-right hidden md:table-cell">
+              <div class="text-[11px] font-mono text-slate-300 tabular-nums">
+                ${fmtPrice(s.low)} - ${fmtPrice(s.high)}
+              </div>
+              <div class="w-24 ml-auto h-1.5 bg-[#0b1120] rounded-full mt-1.5 relative overflow-hidden border border-slate-800">
+                <div class="h-full bg-blue-500/30 rounded-full" style="width: ${pos}%"></div>
+                <div class="w-1.5 h-1.5 rounded-full bg-blue-400 absolute top-0" style="left: calc(${pos}% - 3px)"></div>
+              </div>
             </td>
 
             <!-- Volume -->
@@ -972,15 +942,20 @@
               ${fmtInt(s.volume)}
             </td>
 
-            <!-- Value (Million THB) -->
+            <!-- Value (MB) -->
             <td class="py-3 px-3 text-right font-mono font-semibold text-xs text-slate-200 tabular-nums">
-              ${fmtValue(s.value)}
+              ${fmtPrice(s.value)}
             </td>
 
-            <!-- Action Buttons: TradingView & SET Quote -->
+            <!-- Market Cap (MB) -->
+            <td class="py-3 px-3 text-right font-mono text-xs text-slate-400 tabular-nums hidden 2xl:table-cell">
+              ${fmtPrice(s.marketCap)}
+            </td>
+
+            <!-- TradingView & SET Links -->
             <td class="py-3 pl-3 pr-4 text-center">
               <div class="inline-flex items-center gap-1.5">
-                <a href="https://www.tradingview.com/chart/?symbol=SET%3A${s.symbol}"
+                <a href="https://www.tradingview.com/chart/?symbol=SET%3A${encodeURIComponent(s.symbol)}"
                    target="_blank" rel="noopener noreferrer"
                    title="เปิดกราฟเทคนิค SET:${s.symbol} บน TradingView"
                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/30 transition shadow-sm">
@@ -989,10 +964,10 @@
                   </svg>
                   <span>TradingView</span>
                 </a>
-                <a href="https://www.set.or.th/th/market/product/stock/quote/${s.symbol}/price"
+                <a href="https://www.set.or.th/th/market/product/stock/quote/${encodeURIComponent(s.symbol)}/price"
                    target="_blank" rel="noopener noreferrer"
-                   title="ดูข้อมูลบริษัทและงบการเงินบนเว็บไซต์ SET"
-                   class="hidden sm:inline-flex items-center px-2 py-1.5 rounded-lg text-[11px] font-medium bg-[#0b0e14] hover:bg-[#2a2e39] text-slate-400 hover:text-slate-200 border border-[#2a2e39] transition">
+                   title="ดูข้อมูลบริษัทบนเว็บไซต์ SET"
+                   class="hidden sm:inline-flex items-center px-2 py-1.5 rounded-lg text-[11px] font-medium bg-[#0b1120] hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 transition">
                   SET
                 </a>
               </div>
@@ -1008,14 +983,14 @@
       renderTable();
     }
 
-    // Filter & Sort Handlers
+    // UI Controls & Interactions
     function setQuickFilter(filter) {
       currentFilter = filter;
       document.querySelectorAll('.filter-btn').forEach(btn => {
         if (btn.dataset.filter === filter) {
           btn.className = 'filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition';
         } else {
-          btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e222d] text-slate-300 hover:text-white border border-[#2a2e39] transition';
+          btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e293b] text-slate-300 hover:text-white border border-slate-700/70 transition';
         }
       });
       renderTable();
@@ -1051,8 +1026,7 @@
         sortConfig.direction = key === 'symbol' ? 'asc' : 'desc';
       }
 
-      // Update header sort indicators
-      ['symbol', 'price', 'change', 'changePercent', 'volume', 'value'].forEach(col => {
+      ['symbol', 'price', 'change', 'changePct', 'volume', 'value', 'marketCap'].forEach(col => {
         const el = document.getElementById(`sort-${col}`);
         if (el) {
           if (col === sortConfig.key) {
@@ -1074,7 +1048,7 @@
       } else {
         watchlist.push(symbol);
       }
-      localStorage.setItem('set100_watchlist', JSON.stringify(watchlist));
+      localStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlist));
       document.getElementById('tab-watch-count').textContent = watchlist.length;
       renderTable();
     }
@@ -1085,29 +1059,66 @@
         const row = document.getElementById(`row-${symbol}`);
         if (row) {
           row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          row.classList.add('bg-blue-600/20');
-          setTimeout(() => row.classList.remove('bg-blue-600/20'), 1800);
+          row.classList.add('bg-blue-600/25');
+          setTimeout(() => row.classList.remove('bg-blue-600/25'), 1800);
         }
-      }, 50);
+      }, 60);
+    }
+
+    function setAutoRefresh(ms) {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+      const interval = Number(ms);
+      if (interval > 0) {
+        autoRefreshTimer = setInterval(() => fetchSheetData(false), interval);
+      }
+    }
+
+    // Settings Modal
+    function openSettingsModal() {
+      document.getElementById('api-url-input').value = apiUrl;
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function resetDefaultApiUrl() {
+      document.getElementById('api-url-input').value = DEFAULT_API_URL;
+    }
+
+    function saveSettingsModal() {
+      const val = document.getElementById('api-url-input').value.trim();
+      if (val) {
+        apiUrl = val;
+        localStorage.setItem(API_URL_KEY, apiUrl);
+        closeSettingsModal();
+        fetchSheetData(true);
+      }
     }
 
     // Export CSV
     function exportToCSV() {
       const data = getFilteredAndSortedStocks();
-      const headers = ['Symbol', 'Company Name', 'Sector', 'Open', 'High', 'Low', 'Last Price', 'Change', '% Change', 'Volume', 'Value (Million THB)', 'TradingView URL'];
+      const headers = ['Symbol', 'Company Name', 'Sector', 'Last Price', 'Prev Close', 'Change', '% Change', 'Open', 'High', 'Low', 'Volume', 'Value (MB)', 'Market Cap (MB)', 'TradingView URL'];
       const rows = data.map(s => [
         s.symbol,
-        `"${s.name}"`,
-        `"${s.sector}"`,
+        `"${s.name.replace(/"/g, '""')}"`,
+        `"${s.sector.replace(/"/g, '""')}"`,
+        s.price.toFixed(2),
+        s.prevClose.toFixed(2),
+        s.change.toFixed(2),
+        s.changePct.toFixed(2),
         s.open.toFixed(2),
         s.high.toFixed(2),
         s.low.toFixed(2),
-        s.price.toFixed(2),
-        s.change.toFixed(2),
-        s.changePercent.toFixed(2),
         s.volume,
         s.value.toFixed(2),
-        `https://www.tradingview.com/chart/?symbol=SET%3A${s.symbol}`
+        s.marketCap.toFixed(2),
+        `https://www.tradingview.com/chart/?symbol=SET%3A${encodeURIComponent(s.symbol)}`
       ]);
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -1115,21 +1126,37 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `SET100_Market_Data_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `SET100_GoogleSheets_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showBanner('ดาวน์โหลดไฟล์ CSV ข้อมูลหุ้น SET100 เรียบร้อยแล้ว', 'success');
     }
 
     // Initialize Application
     window.addEventListener('DOMContentLoaded', () => {
-      initSectors();
-      updateTimestamp();
-      renderAll();
-      // พยายามดึงข้อมูลจริงจากตลาดไทยทันทีเมื่อเปิดหน้าเว็บ
-      fetchLiveMarketData();
+      // Load cached data immediately for instant UI render if available
+      const cachedRaw = localStorage.getItem(CACHE_KEY);
+      if (cachedRaw) {
+        try {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed && Array.isArray(parsed.stocks) && parsed.stocks.length > 0) {
+            stocks = parsed.stocks;
+            document.getElementById('last-updated').textContent = formatThaiDateTime(parsed.updatedAt);
+            populateSectorDropdown();
+            renderAll();
+          } else {
+            renderSkeletonRows();
+          }
+        } catch (e) {
+          renderSkeletonRows();
+        }
+      } else {
+        renderSkeletonRows();
+      }
+
+      // Fetch fresh data from Google Apps Script endpoint
+      fetchSheetData(false);
     });
   </script>
 </body>
